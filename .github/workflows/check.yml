@@ -1,0 +1,26 @@
+name: Registry interface
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the published TypeScript helper
+        run: |
+          archive="$RUNNER_TEMP/anchor-cli.tgz"
+          curl --fail --location --silent --show-error \
+            https://registry.npmjs.org/@coral-xyz/anchor-cli/-/anchor-cli-0.30.1.tgz -o "$archive"
+          echo "0676cf45436aeb59ed3b5f6c576ca92c4f8e9ef93b0e19e62aea6a38e68b4349  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" package/anchor
+          "$RUNNER_TEMP/package/anchor" idl type idl/registry.json -o "$RUNNER_TEMP/registry.ts"
+          diff -u types/registry.ts "$RUNNER_TEMP/registry.ts"
